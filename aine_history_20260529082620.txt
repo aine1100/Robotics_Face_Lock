@@ -1,0 +1,46 @@
+08:26:22 | LOCK_ACQUIRED | sim=0.58
+08:26:55 | LOCK_LOST | Target disappeared
+08:26:56 | LOCK_ACQUIRED | sim=0.64
+08:26:59 | LOCK_LOST | Target disappeared
+08:26:59 | LOCK_ACQUIRED | sim=0.65
+08:27:38 | LOCK_LOST | Target disappeared
+08:27:39 | LOCK_ACQUIRED | sim=0.69
+08:28:29 | LOCK_LOST | Target disappeared
+08:28:31 | LOCK_ACQUIRED | sim=0.56
+08:28:39 | LOCK_LOST | Target disappeared
+08:28:42 | LOCK_ACQUIRED | sim=0.42
+08:28:48 | LOCK_LOST | Target disappeared
+08:28:53 | LOCK_ACQUIRED | sim=0.48
+08:28:58 | LOCK_LOST | Target disappeared
+08:28:59 | LOCK_ACQUIRED | sim=0.50
+08:29:04 | LOCK_LOST | Target disappeared
+08:29:05 | LOCK_ACQUIRED | sim=0.41
+08:29:07 | LOCK_LOST | Target disappeared
+08:29:09 | LOCK_ACQUIRED | sim=0.60
+08:29:39 | LOCK_LOST | Target disappeared
+08:29:41 | LOCK_ACQUIRED | sim=0.62
+08:30:09 | LOCK_LOST | Target disappeared
+08:30:10 | LOCK_ACQUIRED | sim=0.61
+08:30:11 | LOCK_LOST | Target disappeared
+08:30:14 | LOCK_ACQUIRED | sim=0.64
+08:30:18 | LOCK_LOST | Target disappeared
+08:30:19 | LOCK_ACQUIRED | sim=0.63
+08:30:32 | LOCK_LOST | Target disappeared
+08:30:33 | LOCK_ACQUIRED | sim=0.64
+08:30:49 | LOCK_LOST | Target disappeared
+08:30:50 | LOCK_ACQUIRED | sim=0.57
+08:30:50 | LOCK_LOST | Target disappeared
+08:30:51 | LOCK_ACQUIRED | sim=0.68
+08:30:51 | LOCK_LOST | Target disappeared
+08:30:52 | LOCK_ACQUIRED | sim=0.70
+08:30:53 | LOCK_LOST | Target disappeared
+08:30:53 | LOCK_ACQUIRED | sim=0.65
+08:30:54 | LOCK_LOST | Target disappeared
+08:30:56 | LOCK_ACQUIRED | sim=0.72
+08:30:57 | LOCK_LOST | Target disappeared
+08:32:00 | LOCK_ACQUIRED | sim=0.61
+08:32:01 | LOCK_LOST | Target disappeared
+08:32:04 | LOCK_ACQUIRED | sim=0.61
+08:32:06 | LOCK_LOST | Target disappeared
+08:32:09 | LOCK_ACQUIRED | sim=0.65
+08:32:10 | LOCK_LOST | Target disappeared
