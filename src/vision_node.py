@@ -7,6 +7,7 @@ Topic: vision/dragonfly/movement
 
 import time
 import argparse
+import base64
 import cv2
 import json
 import numpy as np
@@ -32,6 +33,12 @@ PORT = 1883
 TEAM_ID = "dragonfly"
 TOPIC_MOVEMENT = f"vision/{TEAM_ID}/movement"
 TOPIC_HEARTBEAT = f"vision/{TEAM_ID}/heartbeat"
+TOPIC_PREVIEW = f"vision/{TEAM_ID}/preview"
+PREVIEW_INTERVAL_S = 0.33  # ~3 fps — dashboard only, not sent to ESP
+LOCK_SETTLE_FRAMES = 18   # hold CENTERED briefly after acquire (~0.6s) — stops sweep without jerking
+TRACK_DEADBAND = 0.35     # center band — face must be clearly off-center to move
+TRACK_CONFIRM_FRAMES = 8  # consecutive frames before MOVE_LEFT/RIGHT (filters detection jitter)
+CX_SMOOTH_ALPHA = 0.25    # EMA on face X — dampens bbox wobble when user is still
 
 
 def get_lan_ip() -> str:
@@ -120,6 +127,13 @@ class VisionNode:
         self.last_heartbeat = 0
         self.mqtt_topic = TOPIC_MOVEMENT
         self.snapshot_sent = False
+        self._last_preview_time = 0.0
+        self._locked_frames = 0
+        self._last_speaker_confidence = 0.0
+        self._prev_lock_state = LockState.SEARCHING
+        self._cx_smooth: float | None = None
+        self._track_left_streak = 0
+        self._track_right_streak = 0
         self._mqtt_lock = threading.Lock()
         self._mqtt_state = {
             "status": "NO_FACE",
@@ -135,6 +149,46 @@ class VisionNode:
         if rc == 0:
             self._mqtt_connected.set()
         self.publish_heartbeat()
+
+    def _reset_tracking_filters(self) -> None:
+        self._cx_smooth = None
+        self._track_left_streak = 0
+        self._track_right_streak = 0
+
+    def _tracking_status(self, cx_norm: float) -> str:
+        """Motor command from smoothed face X with deadband + frame confirmation."""
+        if self._locked_frames <= LOCK_SETTLE_FRAMES:
+            self._track_left_streak = 0
+            self._track_right_streak = 0
+            return "CENTERED"
+
+        if self._locked_frames == LOCK_SETTLE_FRAMES + 1:
+            self._cx_smooth = cx_norm
+
+        if self._cx_smooth is None:
+            self._cx_smooth = cx_norm
+        else:
+            self._cx_smooth = CX_SMOOTH_ALPHA * cx_norm + (1.0 - CX_SMOOTH_ALPHA) * self._cx_smooth
+
+        low = TRACK_DEADBAND
+        high = 1.0 - TRACK_DEADBAND
+
+        if self._cx_smooth < low:
+            self._track_left_streak += 1
+            self._track_right_streak = 0
+        elif self._cx_smooth > high:
+            self._track_right_streak += 1
+            self._track_left_streak = 0
+        else:
+            self._track_left_streak = 0
+            self._track_right_streak = 0
+            return "CENTERED"
+
+        if self._track_left_streak >= TRACK_CONFIRM_FRAMES:
+            return "MOVE_LEFT"
+        if self._track_right_streak >= TRACK_CONFIRM_FRAMES:
+            return "MOVE_RIGHT"
+        return "CENTERED"
 
     def _set_mqtt_state(self, status, confidence, locked, lock_state):
         with self._mqtt_lock:
@@ -158,12 +212,6 @@ class VisionNode:
                 target=self.target_name,
                 locked=state["locked"],
             )
-            self.session_logger.log_motor_command(
-                motor_command=state["status"],
-                confidence=state["confidence"],
-                locked=state["locked"],
-                lock_state=state["lock_state"],
-            )
 
             now = time.time()
             if now - last_log >= 2.0:
@@ -185,6 +233,7 @@ class VisionNode:
         payload = {
             "status": status,
             "confidence": confidence,
+            "speaker_confidence": confidence,
             "target": target,
             "locked": locked,
             "timestamp": time.time(),
@@ -192,6 +241,40 @@ class VisionNode:
 
         msg = json.dumps(payload)
         self.client.publish(self.mqtt_topic, msg)
+
+    def publish_preview(
+        self,
+        face_crop: np.ndarray,
+        status: str,
+        confidence: float,
+        locked: bool,
+        lock_state: str,
+    ) -> None:
+        """Face snapshot for dashboard on a separate topic (keeps ESP movement payloads small)."""
+        if face_crop is None or face_crop.size == 0:
+            return
+
+        now = time.time()
+        if now - self._last_preview_time < PREVIEW_INTERVAL_S:
+            return
+        self._last_preview_time = now
+
+        ok, buffer = cv2.imencode(".jpg", face_crop, [cv2.IMWRITE_JPEG_QUALITY, 65])
+        if not ok:
+            return
+
+        payload = {
+            "type": "preview",
+            "target": self.target_name,
+            "status": status,
+            "confidence": confidence,
+            "speaker_confidence": confidence,
+            "locked": locked,
+            "lock_state": lock_state,
+            "face_image": base64.b64encode(buffer).decode("utf-8"),
+            "timestamp": now,
+        }
+        self.client.publish(TOPIC_PREVIEW, json.dumps(payload))
 
     def publish_heartbeat(self):
         payload = {
@@ -239,6 +322,7 @@ class VisionNode:
                         face_crop = frame[y1:y2, x1:x2]
                 elif lock_state == LockState.LOCKED:
                     if target_face:
+                        self._locked_frames += 1
                         f = target_face
                         x1, y1, x2, y2 = int(f.x1), int(f.y1), int(f.x2), int(f.y2)
                         pad = 20
@@ -253,22 +337,49 @@ class VisionNode:
 
                         cx = (f.x1 + f.x2) / 2.0
                         cx_norm = cx / W
-
-                        if cx_norm < 0.4:
-                            status = "MOVE_LEFT"
-                        elif cx_norm > 0.6:
-                            status = "MOVE_RIGHT"
-                        else:
-                            status = "CENTERED"
+                        status = self._tracking_status(cx_norm)
                     else:
-                        # Target lost but still in lock hysteresis — treat as search
-                        status = "NO_FACE"
+                        # Brief drop — hold position, don't re-trigger ESP search sweep
+                        status = "CENTERED"
 
-                _draw_hud(vis, self.system.target_name, status, self.system.last_similarity, lock_state)
+                if self._prev_lock_state == LockState.LOCKED and lock_state == LockState.SEARCHING:
+                    self._last_speaker_confidence = 0.0
+                self._prev_lock_state = lock_state
 
-                is_locked = status != "NO_FACE"
+                if lock_state == LockState.SEARCHING:
+                    self._locked_frames = 0
+                    self._reset_tracking_filters()
+
+                sim = self.system.last_similarity
+                if target_face is not None and sim > 0:
+                    self._last_speaker_confidence = sim
+                speaker_confidence = (
+                    self._last_speaker_confidence
+                    if lock_state == LockState.LOCKED
+                    else sim
+                )
+
+                _draw_hud(vis, self.system.target_name, status, speaker_confidence, lock_state)
+
                 lock_label = "LOCKED" if lock_state == LockState.LOCKED else "SEARCHING"
-                self._set_mqtt_state(status, self.system.last_similarity, is_locked, lock_label)
+                is_locked = lock_state == LockState.LOCKED
+                self._set_mqtt_state(status, speaker_confidence, is_locked, lock_label)
+
+                self.session_logger.log_motor_command(
+                    motor_command=status,
+                    confidence=speaker_confidence,
+                    locked=is_locked,
+                    lock_state=lock_label,
+                )
+
+                if face_crop is not None and lock_state == LockState.LOCKED:
+                    self.publish_preview(
+                        face_crop,
+                        status,
+                        speaker_confidence,
+                        locked=True,
+                        lock_state=lock_label,
+                    )
 
                 cv2.imshow("Vision Node (Locked)", vis)
                 if cv2.waitKey(1) & 0xFF == ord("q"):
