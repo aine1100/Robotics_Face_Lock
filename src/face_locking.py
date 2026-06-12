@@ -7,7 +7,10 @@ import cv2
 import numpy as np
 from pathlib import Path
 from dataclasses import dataclass
-from typing import List, Optional, Tuple, Dict
+from typing import List, Optional, Tuple, Dict, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .session_logger import SessionLogger
 from enum import Enum
 import mediapipe as mp
 
@@ -22,6 +25,7 @@ except ImportError:
     sys.path.append(str(Path(__file__).parent.parent))
     from src.haar_5pt import Haar5ptDetector, align_face_5pt, _bbox_from_5pt, _clip_box_xyxy
     from src.recognize import ArcFaceEmbedderONNX, FaceDBMatcher, load_db_npz
+    from src.camera import open_camera
 
 # ---------------------------------------------------------
 # Action Logic
@@ -122,11 +126,18 @@ class LockState(Enum):
     # Could add LOST_RECOVERING state if we want hysteresis
 
 class FaceLockSystem:
-    def __init__(self, target_name: str, matcher: FaceDBMatcher, detector: Haar5ptDetector):
+    def __init__(
+        self,
+        target_name: str,
+        matcher: FaceDBMatcher,
+        detector: Haar5ptDetector,
+        session_logger: Optional["SessionLogger"] = None,
+    ):
         self.target_name = target_name
         self.matcher = matcher
         self.det = detector
         self.state = LockState.SEARCHING
+        self.session_logger = session_logger
         
         self.action_det = FaceActionDetector()
         self.history: List[FaceAction] = []
@@ -135,21 +146,14 @@ class FaceLockSystem:
         self.lost_frames = 0
         self.MAX_LOST_FRAMES = 10  # Tolerance before unlocking
         
-        # We need to store the session file name
-        ts = time.strftime("%Y%m%d%H%M%S")
-        safe_name = "".join(c for c in target_name if c.isalnum())
-        self.history_file = Path(f"{safe_name}_history_{ts}.txt")
-        
         self.last_faces = []
         self.last_similarity = 0.0
         
-        print(f"[FaceLock] Initialized. Target: {target_name}. Log: {self.history_file}")
+        log_hint = session_logger.session_dir if session_logger else "(no session logger)"
+        print(f"[FaceLock] Initialized. Target: {target_name}. Log: {log_hint}")
 
     def log_action(self, atype: str, details: str):
         now = time.time()
-        # Avoid spamming movement logs? Maybe only log on change?
-        # For assignment, "record a history" is key.
-        # We can implement a simple deduplication: don't log same action within 0.5s
         if self.history:
             last = self.history[-1]
             if last.action_type == atype and (now - last.timestamp) < 1.0:
@@ -157,10 +161,9 @@ class FaceLockSystem:
 
         act = FaceAction(timestamp=now, action_type=atype, details=details)
         self.history.append(act)
-        
-        line = f"{time.strftime('%H:%M:%S', time.localtime(now))} | {atype} | {details}\n"
-        with open(self.history_file, "a", encoding="utf-8") as f:
-            f.write(line)
+
+        if self.session_logger is not None:
+            self.session_logger.log_action(atype, details)
         print(f">> ACTION: {atype} ({details})")
 
     def process_frame(self, frame: np.ndarray, embedder: ArcFaceEmbedderONNX) -> Tuple[np.ndarray, Optional[object], LockState]:
@@ -340,7 +343,7 @@ def main():
     
     system = FaceLockSystem(args.name, matcher, det)
     
-    cap = cv2.VideoCapture(0)
+    cap = open_camera(1)
     print("Mask Locking System Started. Press 'q' to quit.")
     
     while True:
