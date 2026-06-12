@@ -4,377 +4,639 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>S.A.R.A. System Dashboard</title>
-    <!-- Use Google Fonts for premium look -->
-    <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap"
-        rel="stylesheet">
+    <title>Dragonfly Vision Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-bg: #0a0a12;
-            --panel-bg: #13131f;
-            --accent-color: #00d4ff;
-            /* Neon Blue */
-            --alert-color: #ff0055;
-            /* Neon Red */
-            --success-color: #00ff9d;
-            /* Neon Green */
-            --text-color: #e0e0e0;
+            --bg: #07080d;
+            --surface: rgba(18, 20, 30, 0.72);
+            --surface-2: rgba(28, 32, 48, 0.85);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #eef1f8;
+            --muted: #8b93a8;
+            --cyan: #22d3ee;
+            --green: #34d399;
+            --amber: #fbbf24;
+            --rose: #fb7185;
+            --violet: #a78bfa;
+            --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
         }
+
+        * { box-sizing: border-box; }
 
         body {
-            background-color: var(--primary-bg);
-            color: var(--text-color);
-            font-family: 'Roboto', sans-serif;
             margin: 0;
-            padding: 40px 0 32px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
             min-height: 100vh;
-            overflow-y: auto;
+            font-family: 'Inter', system-ui, sans-serif;
+            color: var(--text);
+            background: var(--bg);
             overflow-x: hidden;
-            position: relative;
         }
 
-        /* Ambient Background */
         body::before {
             content: "";
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(circle at 15% 0%, rgba(0, 212, 255, 0.09), transparent 55%),
-                radial-gradient(circle at 85% 100%, rgba(255, 0, 85, 0.12), transparent 55%),
-                radial-gradient(circle at 50% 40%, rgba(0, 255, 157, 0.05), transparent 60%);
-            opacity: 0.9;
+                radial-gradient(ellipse 80% 50% at 20% -10%, rgba(34, 211, 238, 0.18), transparent 55%),
+                radial-gradient(ellipse 60% 40% at 90% 10%, rgba(167, 139, 250, 0.14), transparent 50%),
+                radial-gradient(ellipse 50% 30% at 50% 100%, rgba(52, 211, 153, 0.08), transparent 50%);
             pointer-events: none;
-            z-index: -1;
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px 20px 40px;
         }
 
         header {
-            width: 100%;
-            padding: 16px 24px;
-            text-align: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            background: linear-gradient(to bottom, rgba(19, 19, 31, 0.95), rgba(19, 19, 31, 0.85));
-            backdrop-filter: blur(14px);
-            position: fixed;
-            top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
         }
 
-        h1 {
-            font-family: 'Orbitron', sans-serif;
+        .brand h1 {
             margin: 0;
-            color: var(--accent-color);
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
-        }
-
-        .container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 22px;
-            width: 90%;
-            max-width: 1200px;
-            margin-top: 96px;
-            margin-bottom: 16px;
-        }
-
-        .card {
-            background: var(--panel-bg);
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            text-align: center;
-            transition: transform 0.3s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent-color);
-        }
-
-        .card h2 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.2rem;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 20px;
-        }
-
-        .value {
-            font-size: 2.5rem;
+            font-size: 1.35rem;
             font-weight: 700;
-            margin: 10px 0;
+            letter-spacing: -0.02em;
         }
 
-        #movement-status {
-            color: var(--success-color);
+        .brand p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.85rem;
         }
 
-        #timestamp {
-            font-size: 1.5rem;
-            color: #888;
+        .conn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            backdrop-filter: blur(12px);
         }
 
-        #connection-status {
-            font-size: 1.2rem;
-            color: #888;
+        .conn-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--rose);
+            box-shadow: 0 0 10px var(--rose);
         }
 
-        /* Status Indicators */
-        .status-badge {
-            display: inline-block;
-            padding: 5px 12px;
+        .conn-pill.online .conn-dot {
+            background: var(--green);
+            box-shadow: 0 0 10px var(--green);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 20px;
-            font-weight: bold;
-            font-size: 0.9rem;
+            backdrop-filter: blur(16px);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-head h2 {
+            margin: 0;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .lock-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
         }
 
-        .connected {
-            background: rgba(0, 255, 157, 0.1);
-            color: var(--success-color);
-            border: 1px solid var(--success-color);
+        .lock-badge.searching {
+            color: var(--amber);
+            background: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.35);
         }
 
-        .disconnected {
-            background: rgba(255, 0, 85, 0.1);
-            color: var(--alert-color);
-            border: 1px solid var(--alert-color);
+        .lock-badge.locked {
+            color: var(--green);
+            background: rgba(52, 211, 153, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            animation: glow-lock 2s ease-in-out infinite;
         }
 
-        /* Animation for movement */
-        @keyframes pulse {
-            0% {
-                transform: scale(1);
-                box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.7);
-            }
-
-            70% {
-                transform: scale(1.05);
-                box-shadow: 0 0 0 10px rgba(0, 212, 255, 0);
-            }
-
-            100% {
-                transform: scale(1);
-                box-shadow: 0 0 0 0 rgba(0, 212, 255, 0);
-            }
+        @keyframes glow-lock {
+            0%, 100% { box-shadow: 0 0 0 rgba(52, 211, 153, 0); }
+            50% { box-shadow: 0 0 18px rgba(52, 211, 153, 0.25); }
         }
 
-        .active-update {
-            animation: pulse 0.5s ease-out;
+        .face-stage {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.02), transparent),
+                repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(255,255,255,0.02) 24px),
+                repeating-linear-gradient(90deg, transparent, transparent 23px, rgba(255,255,255,0.02) 24px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        #log-panel {
-            grid-column: 1 / -1;
-            text-align: left;
-            max-height: 200px;
+        .face-ring {
+            position: absolute;
+            inset: 18px;
+            border-radius: 18px;
+            border: 2px solid rgba(34, 211, 238, 0.2);
+            pointer-events: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .face-ring.locked {
+            border-color: rgba(52, 211, 153, 0.55);
+            box-shadow: inset 0 0 40px rgba(52, 211, 153, 0.08);
+        }
+
+        #face-image {
+            max-width: calc(100% - 48px);
+            max-height: calc(100% - 48px);
+            border-radius: 14px;
+            object-fit: cover;
+            display: none;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .face-placeholder {
+            text-align: center;
+            color: var(--muted);
+            padding: 24px;
+        }
+
+        .face-placeholder svg {
+            width: 56px;
+            height: 56px;
+            opacity: 0.35;
+            margin-bottom: 12px;
+        }
+
+        .speaker-bar {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--surface-2);
+            border-top: 1px solid var(--border);
+        }
+
+        .speaker-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .speaker-meta {
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        .confidence-bar {
+            flex: 1;
+            max-width: 160px;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--green));
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .stat-card {
+            padding: 20px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .motor-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 8px 0 4px;
+        }
+
+        .motor-arrow {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: var(--muted);
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            transition: all 0.25s ease;
+        }
+
+        .motor-arrow.active-left {
+            color: var(--rose);
+            background: rgba(251, 113, 133, 0.15);
+            border-color: rgba(251, 113, 133, 0.4);
+            transform: scale(1.08);
+        }
+
+        .motor-arrow.active-center {
+            color: var(--green);
+            background: rgba(52, 211, 153, 0.15);
+            border-color: rgba(52, 211, 153, 0.4);
+            transform: scale(1.08);
+        }
+
+        .motor-arrow.active-right {
+            color: var(--cyan);
+            background: rgba(34, 211, 238, 0.15);
+            border-color: rgba(34, 211, 238, 0.4);
+            transform: scale(1.08);
+        }
+
+        .motor-status-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+            font-weight: 500;
+            text-align: center;
+            min-height: 1.5em;
+            margin-top: 8px;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .mini-stat {
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+        }
+
+        .mini-stat .val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        .log-panel {
+            margin-top: 20px;
+        }
+
+        .log-body {
+            max-height: 180px;
             overflow-y: auto;
-            font-family: monospace;
-            font-size: 0.9rem;
-            color: #aaa;
+            padding: 12px 16px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--muted);
         }
 
         .log-entry {
-            margin: 2px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+
+        .scan-line {
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .face-stage.scanning .scan-line {
+            opacity: 0.6;
+            animation: scan 2.4s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 18px; }
+            100% { top: calc(100% - 18px); }
         }
     </style>
 </head>
 
 <body>
+    <div class="app">
+        <header>
+            <div class="brand">
+                <h1>Dragonfly Vision Control</h1>
+                <p>Single-speaker face tracking · MQTT servo pipeline</p>
+            </div>
+            <div id="connection-status" class="conn-pill">
+                <span class="conn-dot"></span>
+                <span id="conn-label">Connecting…</span>
+            </div>
+        </header>
 
-    <header>
-        <h1>S.A.R.A. Vision Control</h1>
-        <div style="margin-top: 5px; font-size: 0.8rem; color: #666;">Distributed Actuation System • Team 313</div>
-    </header>
+        <div class="layout">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Live Speaker Feed</h2>
+                    <span id="lock-status" class="lock-badge searching">Searching</span>
+                </div>
+                <div id="face-stage" class="face-stage scanning">
+                    <div class="face-ring" id="face-ring"></div>
+                    <div class="scan-line"></div>
+                    <img id="face-image" alt="Locked speaker" />
+                    <div id="no-face-msg" class="face-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                        </svg>
+                        <div>Waiting for speaker lock…</div>
+                        <div style="font-size:0.8rem;margin-top:6px;">Start vision_node to begin tracking</div>
+                    </div>
+                </div>
+                <div class="speaker-bar">
+                    <div>
+                        <div id="target-info" class="speaker-name">—</div>
+                        <div id="confidence" class="speaker-meta">Confidence —</div>
+                    </div>
+                    <div class="confidence-bar" title="Match confidence">
+                        <div id="confidence-fill" class="confidence-fill"></div>
+                    </div>
+                </div>
+            </section>
 
-    <div class="container">
-        <!-- Face Picture Card -->
-        <div class="card">
-            <h2>Face Picture</h2>
-            <div id="face-container"
-                style="display: flex; justify-content: center; align-items: center; min-height: 200px;">
-                <img id="face-image" src="" alt="No face detected"
-                    style="max-width: 100%; max-height: 300px; border-radius: 8px; display: none; border: 2px solid var(--accent-color);" />
-                <div id="no-face-msg" style="color: #666; font-size: 1rem;">Waiting for face...</div>
+            <div class="stats-grid">
+                <section class="panel stat-card">
+                    <div class="stat-label">Motor Command</div>
+                    <div class="motor-display">
+                        <div id="arrow-left" class="motor-arrow">◀</div>
+                        <div id="arrow-center" class="motor-arrow">●</div>
+                        <div id="arrow-right" class="motor-arrow">▶</div>
+                    </div>
+                    <div id="movement-status" class="motor-status-text">WAITING</div>
+                </section>
+
+                <section class="panel">
+                    <div class="stat-row" style="padding:16px;">
+                        <div class="mini-stat">
+                            <div class="stat-label">Clock</div>
+                            <div id="timestamp" class="val">--:--:--</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="stat-label">Lock State</div>
+                            <div id="lock-state-text" class="val">SEARCHING</div>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
 
-        <!-- Movement Status Card -->
-        <div class="card">
-            <h2>Tracking Status</h2>
-            <div id="movement-status" class="value">WAITING...</div>
-            <div id="target-info" style="font-size: 1.2rem; color: #aaa; margin-top: 10px;">Target: --</div>
-            <div id="lock-status" class="status-badge" style="background: #333; color: #888; margin-top: 5px;">SEARCHING
-            </div>
-            <div id="confidence" style="font-size: 0.9rem; color: #666; margin-top: 5px;">Confidence: --</div>
-        </div>
-
-        <!-- System State Card -->
-        <div class="card">
-            <h2>System Connection</h2>
-            <div id="connection-status" class="status-badge disconnected">Disconnected</div>
-            <div id="timestamp" class="value" style="margin-top: 20px;">--:--:--</div>
-        </div>
-
-        <!-- Actions Card -->
-        <div class="card">
-            <h2>Detected Actions</h2>
-            <div id="actions-panel" style="text-align: left; font-family: monospace; font-size: 0.9rem; color: #aaa;">
-                <div id="actions-list" style="min-height: 80px;">Waiting for actions...</div>
-            </div>
-        </div>
-
-        <!-- Log Panel -->
-        <div class="card" id="log-panel">
-            <h2>Event Log</h2>
-            <div id="logs"></div>
-        </div>
+        <section class="panel log-panel">
+            <div class="panel-head"><h2>Event Log</h2></div>
+            <div id="logs" class="log-body"></div>
+        </section>
     </div>
 
     <script>
-        // Connect to Backend - dynamically determine WS URL based on current host
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const host = window.location.hostname;
-        const wsUrl = `${protocol}//${host}:9002`;
-        let ws;
+        const wsUrl = `${protocol}//${window.location.hostname}:9002`;
 
-        const statusEl = document.getElementById('movement-status');
-        const connEl = document.getElementById('connection-status');
-        const timeEl = document.getElementById('timestamp');
-        const confEl = document.getElementById('confidence');
-        const logsEl = document.getElementById('logs');
+        const els = {
+            conn: document.getElementById('connection-status'),
+            connLabel: document.getElementById('conn-label'),
+            status: document.getElementById('movement-status'),
+            target: document.getElementById('target-info'),
+            lock: document.getElementById('lock-status'),
+            lockState: document.getElementById('lock-state-text'),
+            conf: document.getElementById('confidence'),
+            confFill: document.getElementById('confidence-fill'),
+            time: document.getElementById('timestamp'),
+            face: document.getElementById('face-image'),
+            noFace: document.getElementById('no-face-msg'),
+            faceStage: document.getElementById('face-stage'),
+            faceRing: document.getElementById('face-ring'),
+            arrowLeft: document.getElementById('arrow-left'),
+            arrowCenter: document.getElementById('arrow-center'),
+            arrowRight: document.getElementById('arrow-right'),
+            logs: document.getElementById('logs'),
+        };
+
+        let ws;
+        let lastImageUrl = null;
+
+        function readConfidence(data) {
+            const v = data.speaker_confidence ?? data.confidence;
+            return typeof v === 'number' ? v : null;
+        }
 
         function connect() {
             ws = new WebSocket(wsUrl);
 
             ws.onopen = () => {
-                console.log('Connected to Backend');
-                connEl.textContent = 'CONNECTED';
-                connEl.className = 'status-badge connected';
-                addLog('System connected to backend.');
+                els.conn.classList.add('online');
+                els.connLabel.textContent = 'Live';
+                addLog('Connected to vision backend');
             };
 
             ws.onclose = () => {
-                console.log('Disconnected');
-                connEl.textContent = 'DISCONNECTED';
-                connEl.className = 'status-badge disconnected';
-                addLog('Connection lost. Reconnecting...');
+                els.conn.classList.remove('online');
+                els.connLabel.textContent = 'Offline';
+                addLog('Disconnected — reconnecting…');
                 setTimeout(connect, 3000);
             };
 
             ws.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data);
-
-                    // Handle STATUS messages
                     if (data.type === 'STATUS') {
                         addLog(data.message);
                         return;
                     }
-
-                    // Handle MQTT Movement messages
-                    // Expected: { "status": "MOVE_LEFT", "confidence": 0.9, "timestamp": ... }
+                    if (data.type === 'preview') {
+                        updatePreview(data);
+                        return;
+                    }
                     if (data.status) {
-                        updateDashboard(data);
+                        updateMovement(data);
                     }
                 } catch (e) {
-                    console.log('Non-JSON message:', event.data);
+                    console.warn('Bad message', event.data);
                 }
             };
         }
 
-        const targetEl = document.getElementById('target-info');
-        const lockEl = document.getElementById('lock-status');
-        const faceImageEl = document.getElementById('face-image');
-        const noFaceMsgEl = document.getElementById('no-face-msg');
+        function setFaceImage(b64) {
+            if (!b64) return;
+            const url = 'data:image/jpeg;base64,' + b64;
+            if (url !== lastImageUrl) {
+                els.face.src = url;
+                lastImageUrl = url;
+            }
+            els.face.style.display = 'block';
+            els.noFace.style.display = 'none';
+        }
 
-        function updateDashboard(data) {
-            statusEl.textContent = data.status;
+        function clearFaceImage() {
+            els.face.style.display = 'none';
+            els.noFace.style.display = 'block';
+            lastImageUrl = null;
+        }
 
-            // Update Target Info
-            if (data.target) targetEl.textContent = `Target: ${data.target}`;
-
-            // Update Face Image - only update if new image received
+        function updatePreview(data) {
             if (data.face_image) {
-                faceImageEl.src = 'data:image/jpeg;base64,' + data.face_image;
-                faceImageEl.style.display = 'block';
-                noFaceMsgEl.style.display = 'none';
+                setFaceImage(data.face_image);
             }
-            // Only clear image when target is lost (not locked)
-            else if (!data.locked) {
-                faceImageEl.style.display = 'none';
-                noFaceMsgEl.style.display = 'block';
-            }
-            // If locked but no new image, keep showing existing image
 
-            // Update Lock Status
-            if (data.locked) {
-                lockEl.textContent = "LOCKED";
-                lockEl.style.background = "rgba(0, 255, 157, 0.2)";
-                lockEl.style.color = "#00ff9d";
-                lockEl.style.border = "1px solid #00ff9d";
+            if (data.target) {
+                els.target.textContent = data.target;
+            }
+
+            const locked = !!data.locked;
+            setLockUI(locked, data.lock_state || (locked ? 'LOCKED' : 'SEARCHING'));
+
+            const conf = readConfidence(data);
+            if (conf !== null) {
+                const pct = Math.max(0, Math.min(100, conf * 100));
+                els.conf.textContent = `Confidence ${pct.toFixed(1)}%`;
+                els.confFill.style.width = pct + '%';
+            }
+
+            if (data.status) {
+                updateMotorUI(data.status);
+            }
+        }
+
+        function updateMovement(data) {
+            if (data.target) {
+                els.target.textContent = data.target;
+            }
+
+            const locked = !!data.locked;
+            setLockUI(locked, locked ? 'LOCKED' : 'SEARCHING');
+
+            const conf = readConfidence(data);
+            if (conf !== null) {
+                const pct = Math.max(0, Math.min(100, conf * 100));
+                els.conf.textContent = `Confidence ${pct.toFixed(1)}%`;
+                els.confFill.style.width = pct + '%';
+            }
+
+            updateMotorUI(data.status);
+
+            if (!locked) {
+                clearFaceImage();
+            }
+
+            els.time.textContent = new Date().toLocaleTimeString();
+        }
+
+        function setLockUI(locked, lockState) {
+            els.lock.textContent = locked ? 'Locked' : 'Searching';
+            els.lock.className = 'lock-badge ' + (locked ? 'locked' : 'searching');
+            els.lockState.textContent = lockState || (locked ? 'LOCKED' : 'SEARCHING');
+            els.faceRing.classList.toggle('locked', locked);
+            els.faceStage.classList.toggle('scanning', !locked);
+        }
+
+        function updateMotorUI(status) {
+            els.status.textContent = status;
+
+            els.arrowLeft.className = 'motor-arrow';
+            els.arrowCenter.className = 'motor-arrow';
+            els.arrowRight.className = 'motor-arrow';
+
+            if (status === 'MOVE_LEFT') {
+                els.arrowLeft.classList.add('active-left');
+                els.status.style.color = 'var(--rose)';
+            } else if (status === 'MOVE_RIGHT') {
+                els.arrowRight.classList.add('active-right');
+                els.status.style.color = 'var(--cyan)';
+            } else if (status === 'CENTERED') {
+                els.arrowCenter.classList.add('active-center');
+                els.status.style.color = 'var(--green)';
             } else {
-                lockEl.textContent = "SEARCHING";
-                lockEl.style.background = "rgba(255, 165, 0, 0.2)";
-                lockEl.style.color = "orange";
-                lockEl.style.border = "1px solid orange";
+                els.status.style.color = 'var(--muted)';
             }
-
-            // Visual feedback based on status
-            if (data.status === 'MOVE_LEFT') {
-                statusEl.style.color = '#ff0055'; // Red
-            } else if (data.status === 'MOVE_RIGHT') {
-                statusEl.style.color = '#00d4ff'; // Blue
-            } else if (data.status === 'CENTERED') {
-                statusEl.style.color = '#00ff9d'; // Green
-            } else {
-                statusEl.style.color = '#888';
-            }
-
-            statusEl.parentElement.classList.remove('active-update');
-            void statusEl.parentElement.offsetWidth; // Trigger reflow
-            statusEl.parentElement.classList.add('active-update');
-
-            if (data.confidence) confEl.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
-
-            // Display detected actions
-            if (data.actions && data.actions.length > 0) {
-                const actionsList = document.getElementById('actions-list');
-                actionsList.innerHTML = '';
-                data.actions.forEach(action => {
-                    const actionEl = document.createElement('div');
-                    const actionTime = new Date(action.time * 1000).toLocaleTimeString();
-                    actionEl.style.marginBottom = '5px';
-                    actionEl.textContent = `[${actionTime}] ${action.type}: ${action.details}`;
-                    
-                    // Color code actions
-                    if (action.type === 'BLINK') {
-                        actionEl.style.color = '#00d4ff';
-                    } else if (action.type === 'SMILE') {
-                        actionEl.style.color = '#00ff9d';
-                    } else if (action.type.includes('HEAD')) {
-                        actionEl.style.color = '#ff0055';
-                    }
-                    actionsList.appendChild(actionEl);
-                });
-            }
-
-            const date = new Date();
-            timeEl.textContent = date.toLocaleTimeString();
         }
 
         function addLog(msg) {
             const entry = document.createElement('div');
             entry.className = 'log-entry';
             entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
-            logsEl.insertBefore(entry, logsEl.firstChild);
+            els.logs.insertBefore(entry, els.logs.firstChild);
+            while (els.logs.children.length > 50) {
+                els.logs.removeChild(els.logs.lastChild);
+            }
         }
 
-        // Init
         connect();
     </script>
 </body>

@@ -25,7 +25,7 @@ class SessionLogger:
         "timestamp",
         "iso_time",
         "speaker_id",
-        "confidence",
+        "speaker_confidence",
         "motor_command",
         "locked",
         "lock_state",
@@ -52,6 +52,7 @@ class SessionLogger:
         self._motor_file.flush()
 
         self._last_logged_command: Optional[str] = None
+        self._last_logged_confidence: Optional[float] = None
         self._last_log_time = 0.0
         self._motor_row_count = 0
         self._action_count = 0
@@ -84,16 +85,20 @@ class SessionLogger:
         """
         now = time.time()
         changed = motor_command != self._last_logged_command
+        conf_changed = (
+            self._last_logged_confidence is None
+            or abs(confidence - self._last_logged_confidence) >= 0.05
+        )
         periodic = (now - self._last_log_time) >= 5.0
 
-        if not force and not changed and not periodic:
+        if not force and not changed and not conf_changed and not periodic:
             return False
 
         row = {
             "timestamp": f"{now:.3f}",
             "iso_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
             "speaker_id": self.speaker_id,
-            "confidence": f"{confidence:.4f}",
+            "speaker_confidence": f"{confidence:.4f}",
             "motor_command": motor_command,
             "locked": str(locked).lower(),
             "lock_state": lock_state,
@@ -102,6 +107,7 @@ class SessionLogger:
         self._motor_file.flush()
 
         self._last_logged_command = motor_command
+        self._last_logged_confidence = confidence
         self._last_log_time = now
         self._motor_row_count += 1
         return True

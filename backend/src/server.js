@@ -10,6 +10,7 @@ const MQTT_BROKER = 'mqtt://localhost';
 const TEAM_ID = 'dragonfly';
 const MQTT_TOPIC_VS = `vision/${TEAM_ID}/movement`;
 const MQTT_TOPIC_HB = `vision/${TEAM_ID}/heartbeat`;
+const MQTT_TOPIC_PREVIEW = `vision/${TEAM_ID}/preview`;
 const WS_PORT = 9002;
 const HTTP_PORT = 8080; // Port for Dashboard HTML
 
@@ -37,19 +38,30 @@ mqttClient.on('connect', () => {
             console.error('MQTT Subscription Error (heartbeat):', err);
         }
     });
+
+    // Face preview for dashboard (separate from movement — keeps ESP payloads small)
+    mqttClient.subscribe(MQTT_TOPIC_PREVIEW, (err) => {
+        if (!err) {
+            console.log(`Subscribed to topic: ${MQTT_TOPIC_PREVIEW}`);
+        } else {
+            console.error('MQTT Subscription Error (preview):', err);
+        }
+    });
 });
 
 mqttClient.on('message', (topic, message) => {
     const msgString = message.toString();
-    console.log(`MQTT IN [${topic}]: ${msgString}`);
 
     try {
-        // Parse JSON payload and broadcast to all WS clients
         const data = JSON.parse(msgString);
+        if (topic === MQTT_TOPIC_PREVIEW) {
+            console.log(`MQTT IN [${topic}]: preview locked=${data.locked} target=${data.target}`);
+        } else {
+            console.log(`MQTT IN [${topic}]: ${msgString}`);
+        }
         broadcast(JSON.stringify(data));
     } catch (e) {
         console.error('Failed to parse MQTT message:', e.message);
-        // Fallback: broadcast as-is if not valid JSON
         broadcast(msgString);
     }
 });
