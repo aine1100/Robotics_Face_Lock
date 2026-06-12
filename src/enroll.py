@@ -31,6 +31,7 @@ import cv2
 import numpy as np
 from .haar_5pt import Haar5ptDetector, align_face_5pt
 from .embed import ArcFaceEmbedderONNX
+from .camera import open_camera
 
 
 # -------------------------
@@ -81,9 +82,10 @@ def mean_embedding(embeddings: List[np.ndarray]) -> np.ndarray:
     return m.astype(np.float32)
 
 
-def _open_any_camera(indices: List[int] = [0, 1, 2, 3]) -> cv2.VideoCapture:
+def _open_any_camera(indices: List[int] = [1, 2, 3]) -> cv2.VideoCapture:
     """
     Try a list of camera indices and return the first opened capture.
+    Default index 1 = external USB camera (Wed Camera).
     Raises RuntimeError if none can be opened.
     """
     for idx in indices:
@@ -189,7 +191,16 @@ def main():
         print("No name provided. Exiting.")
         return
 
-    det = Haar5ptDetector(min_size=(70, 70), smooth_alpha=0.80, debug=False)
+    det = Haar5ptDetector(min_size=(70, 70), smooth_alpha=0.80, debug=True)
+    if det.mp_face_mesh is None:
+        print("\nERROR: Face landmarks unavailable (MediaPipe not working).")
+        print("Landmarks will be WRONG. Fix before enrolling:")
+        print("  1. Stop this program (q or Ctrl+C)")
+        print("  2. Close all python windows")
+        print("  3. pip install mediapipe==0.10.32")
+        print("  4. Confirm models/face_landmarker.task exists")
+        print("  5. Run: python -m src.haar_5pt  (should show 5 dots on eyes/nose/mouth)\n")
+        return
     emb = ArcFaceEmbedderONNX(
         model_path="models/embedder_arcface.onnx",
         input_size=(112, 112),
@@ -213,8 +224,8 @@ def main():
     auto = False
     last_auto = 0.0
 
-    # Try several camera indices so it works across different machines
-    cap = _open_any_camera()
+    # External USB camera (index 1); DirectShow on Windows avoids black frames
+    cap = open_camera()
 
     cv2.namedWindow(cfg.window_main, cv2.WINDOW_NORMAL)
     cv2.namedWindow(cfg.window_aligned, cv2.WINDOW_NORMAL)

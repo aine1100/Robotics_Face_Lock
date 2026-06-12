@@ -1,4 +1,5 @@
 *.onnx
+*.task
 *.zip
 venv/Lib/site-packages/absl/flags/__pycache__/_helpers.cpython-313.pyc
 venv/
@@ -10,3 +11,7 @@ node_modules/
 dp.txt
 .venv/
 __pycache__/
+logs/sessions/
+logs/actions/
+*_history_*.txt
+!logs/.gitkeep
